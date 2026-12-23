@@ -1,0 +1,60 @@
+# ============================================================
+# PT. KARYA MADINA JAYA GROUP – Apache .htaccess
+# Keamanan, URL rewriting, dan header HTTP
+# Dibuat oleh: Kelompok 2
+# ============================================================
+
+Options -Indexes
+Options -MultiViews
+
+RewriteEngine On
+RewriteBase /
+
+# ---- Redirect HTTP ke HTTPS (aktifkan jika hosting sudah ada SSL) ----
+# RewriteCond %{HTTPS} off
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# ---- Lindungi folder api/ dan config dari akses langsung lewat browser ----
+# (API tetap bisa diakses via fetch/XMLHttpRequest dari script)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^api/config\.php$ - [F,L]
+
+# ---- Blokir akses langsung ke file .sql ----
+<FilesMatch "\.(sql|log|sh|env|bak)$">
+  Order allow,deny
+  Deny from all
+</FilesMatch>
+
+# ---- Larang hotlinking gambar ----
+RewriteCond %{HTTP_REFERER} !^$
+RewriteCond %{HTTP_REFERER} !^https?://(www\.)?%{HTTP_HOST} [NC]
+RewriteRule \.(jpg|jpeg|png|gif|webp)$ - [F,NC]
+
+# ---- Header Keamanan ----
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set X-XSS-Protection "1; mode=block"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# ---- Kompresi GZIP ----
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json
+</IfModule>
+
+# ---- Cache statis ----
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css             "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+  ExpiresByType image/jpeg           "access plus 3 months"
+  ExpiresByType image/png            "access plus 3 months"
+  ExpiresByType image/webp           "access plus 3 months"
+</IfModule>
+
+# ---- Halaman Error Custom ----
+ErrorDocument 403 /index.php
+ErrorDocument 404 /index.php
